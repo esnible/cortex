@@ -111,9 +111,11 @@ func ApplyBackground(pickPalette bool, query func() termenv.Color) {
 // Under 256 colours the stripe is one of xterm's fixed colours, chosen here rather than by
 // termenv: termenv rounds by a distance that can land on a heavy grey (#33333a goes to #5f5f5f,
 // though #303030 is nearer). It is the one nearest the derived colour among those on the
-// stripe's side of bg by at least half a step, so it is never invisible. That can be a
-// larger step than intended (Ocean's blue gets #005faf), and on a background the cube has no
-// dark shade of, a grey (Solarized Dark's #002b36 gets #1c1c1c).
+// stripe's side of bg by at least half a step and at least deltaENoticeable from bg, so it is
+// never invisible: a lightness check alone let a grey just above a ramp entry get that entry
+// (#202020 got #1c1c1c, ΔE 1.98). The stripe can be a larger step than intended (Ocean's blue
+// gets #005faf), and on a background the cube has no dark shade of, a grey (Solarized Dark's
+// #002b36 gets #1c1c1c).
 func deriveZebra(bg string, p termenv.Profile) lipgloss.TerminalColor {
 	if p != termenv.TrueColor && p != termenv.ANSI256 {
 		return colorZebraBg
@@ -134,7 +136,7 @@ func deriveZebra(bg string, p termenv.Profile) lipgloss.TerminalColor {
 	best, bestD := -1, 0.0
 	for i := 16; i < 256; i++ {
 		c := labOf(xterm256(i))
-		if (darker && c.l > b.l+step.l/2) || (!darker && c.l < b.l+step.l/2) {
+		if (darker && c.l > b.l+step.l/2) || (!darker && c.l < b.l+step.l/2) || deltaE(c, b) < deltaENoticeable {
 			continue
 		}
 		if d := deltaE(c, t); best < 0 || d < bestD {

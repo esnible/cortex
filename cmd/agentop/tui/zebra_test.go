@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -223,5 +224,44 @@ func TestApplyBackground_SessionsTableUsesTheDerivedStripe(t *testing.T) {
 	lines, first := tableLines(t, m.sessionsTbl, strings.TrimSpace(m.sessionsTbl.Rows()[0][0]))
 	if want := "48;5;" + string(idx); !strings.Contains(lines[first+1], want) {
 		t.Errorf("row 1 is not on %s: %q", want, lines[first+1])
+	}
+}
+
+// Every derived stripe is visible: at least deltaENoticeable from its background, under 256
+// colours and under TrueColor, for every grey and a 16-step sweep of the RGB cube. Under 256
+// colours a lightness check alone let 18 greys through below it (#202020 got #1c1c1c, ΔE 1.98);
+// the backgrounds in the tests above all happen to clear the line.
+func TestDeriveZebra_AlwaysVisible(t *testing.T) {
+	var bgs []string
+	for v := 0; v < 256; v++ {
+		bgs = append(bgs, fmt.Sprintf("#%02x%02x%02x", v, v, v))
+	}
+	for r := 0; r < 256; r += 17 {
+		for g := 0; g < 256; g += 17 {
+			for b := 0; b < 256; b += 17 {
+				bgs = append(bgs, fmt.Sprintf("#%02x%02x%02x", r, g, b))
+			}
+		}
+	}
+	for _, pr := range []struct {
+		name string
+		p    termenv.Profile
+	}{{"ANSI256", termenv.ANSI256}, {"TrueColor", termenv.TrueColor}} {
+		failed := 0
+		for _, bg := range bgs {
+			c, ok := deriveZebra(bg, pr.p).(lipgloss.Color)
+			if !ok {
+				t.Errorf("%s %s: no derived stripe", bg, pr.name)
+				continue
+			}
+			if d := deltaE(labOfColor(t, c), mustLab(t, bg)); d < deltaENoticeable {
+				if failed++; failed <= 5 {
+					t.Errorf("%s %s: stripe %s is ΔE %.2f from the background, under %.1f", bg, pr.name, c, d, deltaENoticeable)
+				}
+			}
+		}
+		if failed > 5 {
+			t.Errorf("%s: %d of %d backgrounds in all", pr.name, failed, len(bgs))
+		}
 	}
 }

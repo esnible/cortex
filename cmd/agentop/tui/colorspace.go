@@ -46,8 +46,11 @@ func (c lab) hex() string {
 		linearToSRGB(0.0557*x-0.2040*y+1.0570*z))
 }
 
-// deltaE is the CIE76 distance: about 2.3 is the smallest difference most people see.
+// deltaE is the CIE76 distance between two colours.
 func deltaE(p, q lab) float64 { return math.Hypot(math.Hypot(p.l-q.l, p.a-q.a), p.b-q.b) }
+
+// deltaENoticeable is about the smallest deltaE most people see.
+const deltaENoticeable = 2.3
 
 func srgbToLinear(c uint8) float64 {
 	v := float64(c) / 255
