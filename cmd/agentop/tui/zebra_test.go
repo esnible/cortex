@@ -180,7 +180,8 @@ func TestApplyBackground(t *testing.T) {
 		{name: "auto, Solarized Light", pick: true, stripe: true, answer: termenv.RGBColor("#fdf6e3"), asked: true, derived: true},
 		{name: "auto, stripe off", pick: true, answer: termenv.RGBColor("#fdf6e3"), asked: true},
 		{name: "auto, no answer", pick: true, stripe: true, answer: termenv.ANSIColor(0), asked: true, dark: true},
-		{name: "not a terminal", pick: true, stripe: true, asked: true},
+		// What QueryTerminalBackground gives when stdout is not a terminal: black, so dark.
+		{name: "not a terminal", pick: true, stripe: true, answer: termenv.NoColor{}, asked: true, dark: true},
 	} {
 		zebraBg = map[bool]lipgloss.TerminalColor{true: colorZebraBg, false: lipgloss.NoColor{}}[tc.stripe]
 		before := !tc.dark
@@ -191,7 +192,7 @@ func TestApplyBackground(t *testing.T) {
 			t.Errorf("%s: asked the terminal = %v, want %v", tc.name, asked, tc.asked)
 		}
 		wantDark := before
-		if tc.pick && tc.answer != nil {
+		if tc.pick {
 			wantDark = tc.dark
 		}
 		if lipgloss.HasDarkBackground() != wantDark {

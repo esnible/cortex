@@ -74,7 +74,8 @@ func ApplyZebra(env, setting string) error {
 
 // QueryTerminalBackground asks the terminal for its background as lipgloss would: a
 // termenv.RGBColor when the terminal answered, termenv's fallback when it did not (COLORFGBG,
-// else black), and nil when stdout is not a terminal. Windows terminals are never asked.
+// else black), and termenv.NoColor{} when stdout is not a terminal, which converts to black, so
+// the palette is dark, as lipgloss would pick. Windows terminals are never asked.
 func QueryTerminalBackground() termenv.Color {
 	return termenv.NewOutput(os.Stdout).BackgroundColor()
 }
@@ -93,9 +94,6 @@ func ApplyBackground(pickPalette bool, query func() termenv.Color) {
 		return
 	}
 	c := query()
-	if c == nil {
-		return
-	}
 	if pickPalette {
 		_, _, l := termenv.ConvertToRGB(c).Hsl() // termenv's Output.HasDarkBackground
 		lipgloss.SetHasDarkBackground(l < 0.5)
